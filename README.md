@@ -175,7 +175,7 @@ Library uses tags to configure the model of configuration structure. There are t
 - `env-upd` - flag to mark a field as updatable. Run `UpdateEnv(&cfg)` to refresh updatable variables from environment;
 - `env-required` - flag to mark a field as required. If set will return an error during environment parsing when the flagged as required field is empty (default Go value). Tag `env-default` is ignored in this case;
 - `env-default="<value>"` - default value. If the field wasn't filled from the environment variable default value will be used instead;
-- `env-separator="<value>"` - custom list and map separator. If not set, the default separator `,` will be used;
+- `env-separator:"<value>"` - separator between list elements or [map entries](#map-of-structs). The default is `,`;
 - `env-description="<value>"` - environment variable description;
 - `env-layout="<value>"` - parsing layout (for types like `time.Time`);
 - `env-prefix="<value>"` - prefix for all fields of nested structure (only for nested structures);
@@ -222,6 +222,32 @@ type Config struct {
 ```
 
 `SetValue` method should implement conversion logic from string to custom type.
+
+#### Map of structs
+
+Set the whole map in one environment variable. Cleanenv does not look up individual entries by names like `ANIMALS_DOG_NAME`.
+
+```sh
+export ANIMALS='dog:Rocky|cat:Jack'
+```
+
+```go
+type Animal struct {
+    Name string
+}
+
+func (a *Animal) SetValue(name string) error {
+    a.Name = name
+    return nil
+}
+
+type Config struct {
+    Animals map[string]Animal `env:"ANIMALS" env-separator:"|"`
+}
+```
+
+Here `|` separates entries. Cleanenv splits each entry at the first `:` and passes the value to `(*Animal).SetValue`.
+In the [runnable example](example_map_test.go), `cleanenv.ReadEnv(&cfg)` sets `cfg.Animals["dog"].Name` to `Rocky` and `cfg.Animals["cat"].Name` to `Jack`.
 
 ### Custom Value Update
 
